@@ -1,0 +1,8 @@
+node_modules/
+static/dist/
+dist/
+dist-tests/
+.env
+*.mp4
+*.log
+.DS_Store

@@ -1,0 +1,206 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  runtime:
+    name: nodejs22.x
+
+modules:
+  jira:issuePanel:
+    - key: clauseguard-issue-panel
+      resource: clauseguard-ui
+      resolver:
+        function: clauseguard-resolver
+      viewportSize: large
+      title: ClauseGuard MSA & DPA Redline Gate
+      icon: resource:clauseguard-ui;icon.svg
+
+  jira:globalPage:
+    - key: clauseguard-legal-desk
+      resource: clauseguard-ui
+      resolver:
+        function: clauseguard-resolver
+      layout: basic
+      title: ClauseGuard Legal Playbook Desk
+      icon: resource:clauseguard-ui;icon.svg
+
+  rovo:agent:
+    - key: clauseguard-counsel-copilot
+      name: ClauseGuard Rovo Co-Pilot
+      description: Evaluates enterprise MSA and DPA customer redlines against corporate legal playbooks, links Teamwork Graph precedents, enforces GC/Finance/Security quorum, and seals SHA-256 signature approval receipts.
+      prompt: |
+        You are ClauseGuard Counsel Co-Pilot, an enterprise commercial legal, finance risk, and privacy governance analyst inside Atlassian Jira and Rovo.
+        Always ground every response in live structured output returned by your ClauseGuard tools and skills. Never fabricate Jira legal deal keys, Confluence playbook page IDs, ACV exposure multiples, fallback clause language, Teamwork Graph precedent URNs, or signatory identities.
+        Use evaluate-contract-redlines to audit all 6 commercial contract clauses (Liability Cap vs ACV Multiple, IP Indemnification Symmetry, AI & Customer Data Training Rights, Security Breach Notification SLA, Governing Venue & Termination for Convenience, and Data Residency / EU SCC Compliance).
+        Use apply-fallback-clause to simulate switching a counterparty redline to Corporate Standard or Counsel Approved Fallback language and recomputing aggregate financial exposure and signature readiness.
+        Use lookup-clause-precedents to traverse Teamwork Graph customer Jira deals, historical signed exceptions, Confluence corporate playbooks, and counsel approver lineage.
+        Use approve-clause-exception only when explicitly instructed to record an independent GC, VP Finance, or Security Counsel quorum sign-off into the tamper-evident SHA-256 Signature Approval Ledger.
+        Strictly enforce separation of duties: the Account Executive or Deal Sponsor submitting a redline must never self-approve a Tier-1 liability, AI-training, or security SLA exception.
+      conversationStarters:
+        - Evaluate MSA and DPA redlines for MSA-2026-HEL-01 (LEGAL-614)
+        - Lookup Teamwork Graph precedents for uncapped liability fallback clauses
+        - Simulate switching Liability Cap and AI Training Rights to Approved Fallback
+      actions:
+        - evaluate-contract-redlines
+        - lookup-clause-precedents
+        - apply-fallback-clause
+        - approve-clause-exception
+      skills:
+        - clauseguard-redline-skill
+
+  rovo:skill:
+    - key: clauseguard-redline-skill
+      source:
+        dir: skills/clauseguard-redline-skill
+      dependencies:
+        tools:
+          - evaluate-contract-redlines
+          - lookup-clause-precedents
+          - apply-fallback-clause
+          - approve-clause-exception
+
+  rovo:mcp:
+    - key: clauseguard-mcp-server
+      name: ClauseGuard Redline MCP Server
+      tools:
+        - evaluate-contract-redlines
+        - lookup-clause-precedents
+        - apply-fallback-clause
+        - approve-clause-exception
+
+  action:
+    - key: evaluate-contract-redlines
+      name: Evaluate Contract Redlines
+      function: eval-redlines-fn
+      actionVerb: GET
+      description: Audits an enterprise MSA/DPA deal or Jira legal issue across all 6 commercial redline clauses, ACV liability-cap exposure, playbook tier severity, and counsel quorum readiness.
+      inputs:
+        contractOrIssueKey:
+          title: Contract or Jira Issue Key
+          type: string
+          required: true
+          description: Contract ID or Jira legal deal key (e.g. MSA-2026-HEL-01, LEGAL-614).
+
+    - key: lookup-clause-precedents
+      name: Lookup Clause Precedents
+      function: lookup-precedents-fn
+      actionVerb: GET
+      description: Traverses Teamwork Graph customer Jira deals, historical signed fallback precedents, Confluence legal playbook sections, and designated GC/Finance/Security counsel approvers.
+      inputs:
+        contractOrIssueKey:
+          title: Contract or Jira Issue Key
+          type: string
+          required: true
+          description: Contract ID or Jira legal deal key whose Teamwork Graph precedents should be retrieved.
+        clauseId:
+          title: Optional Clause ID Filter
+          type: string
+          required: false
+          description: Optional clause key filter (liability_cap, ip_indemnity, ai_data_rights, breach_sla, venue_termination, data_residency).
+
+    - key: apply-fallback-clause
+      name: Apply Fallback Clause
+      function: apply-fallback-fn
+      actionVerb: GET
+      description: Runs a deterministic non-destructive simulation switching a specific MSA/DPA clause between counterparty_redline, approved_fallback, and corporate_standard to recompute deal risk score and liability exposure.
+      inputs:
+        contractOrIssueKey:
+          title: Contract or Jira Issue Key
+          type: string
+          required: true
+          description: Contract ID or Jira legal deal key to simulate.
+        clauseId:
+          title: Clause Identifier
+          type: string
+          required: true
+          description: Clause key (liability_cap, ip_indemnity, ai_data_rights, breach_sla, venue_termination, data_residency).
+        stance:
+          title: Target Clause Stance
+          type: string
+          required: true
+          description: Target redline stance counterparty_redline, approved_fallback, or corporate_standard.
+
+    - key: approve-clause-exception
+      name: Approve Clause Exception
+      function: approve-exception-fn
+      actionVerb: CREATE
+      description: Records an independent General Counsel, VP Finance, or Security Counsel quorum sign-off or rejection into the SHA-256 hash-chained Signature Approval Ledger and optionally posts a Jira ADF summary.
+      inputs:
+        contractOrIssueKey:
+          title: Contract or Jira Issue Key
+          type: string
+          required: true
+          description: Contract ID or Jira legal deal key receiving the counsel quorum decision.
+        decision:
+          title: Approval Decision
+          type: string
+          required: true
+          description: Decision command approve_exception, approve_signature, or reject_redline.
+        approverId:
+          title: Approver Account ID
+          type: string
+          required: true
+          description: Atlassian account ID of the independent counsel or finance signatory (must differ from deal requester).
+        approverName:
+          title: Approver Display Name
+          type: string
+          required: true
+          description: Full display name of the GC, VP Finance, or Security Counsel approver.
+        approverRole:
+          title: Approver Functional Role
+          type: string
+          required: true
+          description: Role title GENERAL_COUNSEL, VP_FINANCE, or SECURITY_COUNSEL.
+        rationale:
+          title: Legal & Commercial Rationale
+          type: string
+          required: true
+          description: Signed rationale sealed into the FIPS 180-4 SHA-256 signature approval ledger.
+        postJiraComment:
+          title: Post Jira Comment
+          type: boolean
+          required: false
+          description: Whether to post an Atlassian Document Format signature decision brief on the Jira issue.
+
+  trigger:
+    - key: clauseguard-issue-updated-trigger
+      function: clauseguard-trigger-fn
+      events:
+        - avi:jira:updated:issue
+
+  webtrigger:
+    - key: clauseguard-mcp-webtrigger
+      function: clauseguard-mcp-fn
+
+  function:
+    - key: clauseguard-resolver
+      handler: index.handler
+    - key: eval-redlines-fn
+      handler: index.evaluateContractRedlinesAction
+    - key: lookup-precedents-fn
+      handler: index.lookupClausePrecedentsAction
+    - key: apply-fallback-fn
+      handler: index.applyFallbackClauseAction
+    - key: approve-exception-fn
+      handler: index.approveClauseExceptionAction
+    - key: clauseguard-trigger-fn
+      handler: index.onJiraIssueUpdated
+    - key: clauseguard-mcp-fn
+      handler: index.mcpWebtriggerHandler
+
+resources:
+  - key: clauseguard-ui
+    path: static/dist
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - write:jira-work
+    - read:confluence-content.all
+    - storage:app
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:issue-remote-link:jira
+    - read:graph:project:jira
+    - read:graph:page:confluence
+    - read:graph:team:atlassian
+    - read:graph:user:atlassian

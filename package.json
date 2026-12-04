@@ -1,0 +1,37 @@
+{
+  "name": "clauseguard-codegeist-2026",
+  "version": "1.0.0",
+  "description": "ClauseGuard Forge — Deterministic Enterprise MSA/DPA redline policy engine, liability-cap & indemnification playbook gate, Teamwork Graph precedent lookup, GC/Finance/Security Counsel quorum sign-off desk, Rovo Agent + MCP JSON-RPC server, and SHA-256 signature approval ledger on Atlassian Forge.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "build": "tsc --noEmit && node scripts/build-ui.mjs",
+    "typecheck": "tsc --noEmit",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "test": "vitest run",
+    "lint:forge": "node ../codegeist-2026/tools/forge-cli/node_modules/@forge/cli/out/bin/cli.js lint"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/ibm-plex-sans": "^5.2.5",
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/kvs": "^2.1.2",
+    "@forge/resolver": "^2.0.2",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20.18.1"
+  }
+}
